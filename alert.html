@@ -32,22 +32,37 @@
       from { transform: scale(0.85); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
-    #alertGif {
-      width: 120px;
-      height: 120px;
-      border-radius: 14px;
+    #alertMedia {
+      width: 132px;
+      height: 132px;
+      border-radius: 16px;
       margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 64px;
+      object-fit: cover;
       background: rgba(34, 197, 94, 0.15);
     }
-    .headline {
-      font-size: 24px;
+    .thanks-line {
+      font-size: 21px;
       font-weight: 800;
-      color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      color: #facc15;
+      line-height: 1.25;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+    .donor-line {
+      margin-top: 2px;
+      font-size: 30px;
+      font-weight: 900;
+      color: #38bdf8;
+      line-height: 1.25;
+      word-break: break-word;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+    .donate-line {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #facc15;
+      line-height: 1.3;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
     }
     .amount {
       color: #4ade80;
@@ -55,16 +70,20 @@
     .message {
       margin-top: 10px;
       font-size: 19px;
+      font-weight: 600;
       color: #f8fafc;
       line-height: 1.4;
       word-break: break-word;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
     }
   </style>
 </head>
 <body>
   <div id="alertBox">
-    <div id="alertGif">🎉</div>
-    <div class="headline"><span id="donorName"></span> vừa donate <span class="amount" id="amountText"></span></div>
+    <img id="alertMedia" src="./tier1.gif" alt="Donate Alert" />
+    <div class="thanks-line">Cảm ơn</div>
+    <div class="donor-line" id="donorName"></div>
+    <div class="donate-line">đã donate <span class="amount" id="amountText"></span>!</div>
     <div class="message" id="messageText"></div>
   </div>
 
@@ -72,7 +91,29 @@
     const CONFIG = {
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
       API_BASE_URL: "https://vinh-ga-donate.vercel.app",
-      DISPLAY_DURATION_MS: 7000
+      TTS_DELAY_MS: 900,
+      DEFAULT_DURATION_MS: 7000
+    };
+
+    const TIERS = {
+      low: {
+        image: "./tier1.gif",
+        music: "./tier1.mp3",
+        borderColor: "#22c55e",
+        durationMs: 7000
+      },
+      mid: {
+        image: "./tier2.gif",
+        music: "./tier2.mp3",
+        borderColor: "#38bdf8",
+        durationMs: 8000
+      },
+      high: {
+        image: "./tier3.gif",
+        music: "./tier3.mp3",
+        borderColor: "#facc15",
+        durationMs: 9500
+      }
     };
 
     const queue = [];
@@ -80,9 +121,16 @@
     let isFirstLoad = true;
     const seenIds = new Set();
     let currentAudio = null;
+    let musicAudio = null;
     let audioCtx = null;
     let speechTimer = null;
     let hideTimer = null;
+
+    function getTierConfig(amount) {
+      if (amount >= 100000) return TIERS.high;
+      if (amount >= 50000) return TIERS.mid;
+      return TIERS.low;
+    }
 
     function unlockAudio() {
       try {
@@ -98,7 +146,7 @@
     window.addEventListener("pointerdown", unlockAudio, { once: false });
     window.addEventListener("keydown", unlockAudio, { once: false });
 
-    function stopCurrentAudio() {
+    function stopAllAudio() {
       if (currentAudio) {
         try {
           currentAudio.pause();
@@ -108,23 +156,23 @@
         } catch (e) {}
         currentAudio = null;
       }
+      if (musicAudio) {
+        try {
+          musicAudio.pause();
+          musicAudio.currentTime = 0;
+        } catch (e) {}
+        musicAudio = null;
+      }
     }
 
-    function playTingSound() {
+    function playDonateMusic(musicUrl) {
       try {
         unlockAudio();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(1174.66, audioCtx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.45);
+        if (!musicUrl) return;
+        musicAudio = new Audio(musicUrl);
+        musicAudio.preload = "auto";
+        musicAudio.volume = 0.55;
+        musicAudio.play().catch(() => {});
       } catch (e) {}
     }
 
@@ -139,7 +187,15 @@
 
     function speakText(text) {
       const cleanText = sanitizeSpeechText(text);
-      stopCurrentAudio();
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+          currentAudio.onended = null;
+          currentAudio.onerror = null;
+          currentAudio.src = "";
+        } catch (e) {}
+        currentAudio = null;
+      }
       if (!cleanText) return;
 
       try {
@@ -147,6 +203,7 @@
         const audioUrl = `${baseApi}/api/tts?q=${encodeURIComponent(cleanText)}&_t=${Date.now()}`;
         const audio = new Audio();
         audio.preload = "auto";
+        audio.volume = 1.0;
         audio.onended = () => {
           if (currentAudio === audio) currentAudio = null;
         };
@@ -183,31 +240,43 @@
 
       clearTimeout(speechTimer);
       clearTimeout(hideTimer);
+      stopAllAudio();
 
       const item = queue.shift();
       const rawAmount = Number(item.amount || 0);
+      const tier = getTierConfig(rawAmount);
       const formattedMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
-      const spokenMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
+
+      const mediaEl = document.getElementById("alertMedia");
+      if (tier.image) {
+        mediaEl.src = tier.image;
+        mediaEl.style.display = "block";
+      } else {
+        mediaEl.style.display = "none";
+      }
 
       document.getElementById("donorName").textContent = donor;
       document.getElementById("amountText").textContent = formattedMoney;
       document.getElementById("messageText").textContent = msg;
 
       const box = document.getElementById("alertBox");
+      box.style.borderColor = tier.borderColor || "#22c55e";
       box.style.display = "flex";
 
-      playTingSound();
+      playDonateMusic(tier.music);
       speechTimer = setTimeout(() => {
-        speakText(`${donor} vừa donate ${spokenMoney}. ${msg}`);
-      }, 250);
+        speakText(`Cảm ơn ${donor} đã donate ${formattedMoney}. ${msg}`);
+      }, CONFIG.TTS_DELAY_MS);
 
+      const displayMs = tier.durationMs || CONFIG.DEFAULT_DURATION_MS;
       hideTimer = setTimeout(() => {
+        stopAllAudio();
         box.style.display = "none";
         isShowing = false;
         processQueue();
-      }, CONFIG.DISPLAY_DURATION_MS);
+      }, displayMs);
     }
 
     function handleStreamEvent(event) {
