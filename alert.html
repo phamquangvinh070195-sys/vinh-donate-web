@@ -71,7 +71,8 @@
   <script>
     const CONFIG = {
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
-      API_BASE_URL: "https://YOUR-API-PROJECT.vercel.app", // Đổi thành URL project API Vercel của cậu
+      // Đổi dòng dưới thành URL thật của project API Vercel (chứa /api/webhook và /api/tts)
+      API_BASE_URL: "https://your-api-project.vercel.app",
       DISPLAY_DURATION_MS: 7000
     };
 
@@ -80,24 +81,37 @@
     let isFirstLoad = true;
     const seenIds = new Set();
     let currentAudio = null;
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener("pointerdown", unlockAudio, { once: false });
+    window.addEventListener("keydown", unlockAudio, { once: false });
 
     function playTingSound() {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
-        }
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        unlockAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.25, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, audioCtx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audioCtx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.45);
+        osc.stop(audioCtx.currentTime + 0.45);
       } catch (e) {}
     }
 
@@ -114,6 +128,7 @@
         const audioUrl = `${baseApi}/api/tts?q=${encodeURIComponent(cleanText)}`;
         const audio = new Audio(audioUrl);
         currentAudio = audio;
+
         audio.play().catch(err => {
           console.warn("Audio playback blocked or failed:", err);
         });
