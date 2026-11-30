@@ -114,8 +114,17 @@
       } catch (e) {}
     }
 
+    function sanitizeSpeechText(text) {
+      return String(text || "")
+        .replace(/https?:\/\/\S+/gi, "")
+        .replace(/[^\p{L}\p{N}\s.,!?đĐ-]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 180);
+    }
+
     function speakText(text) {
-      const cleanText = String(text || "").trim();
+      const cleanText = sanitizeSpeechText(text);
       if (!cleanText) return;
 
       try {
@@ -151,7 +160,9 @@
       isShowing = true;
 
       const item = queue.shift();
-      const formattedMoney = Number(item.amount || 0).toLocaleString("vi-VN") + " đồng";
+      const rawAmount = Number(item.amount || 0);
+      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " đồng";
+      const spokenMoney = rawAmount.toLocaleString("vi-VN") + " đồng";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
 
@@ -164,7 +175,7 @@
 
       playTingSound();
       setTimeout(() => {
-        speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
+        speakText(`${donor} vừa ủng hộ ${spokenMoney}. ${msg}`);
       }, 250);
 
       setTimeout(() => {
