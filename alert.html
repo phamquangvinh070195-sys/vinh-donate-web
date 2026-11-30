@@ -80,7 +80,7 @@
 </head>
 <body>
   <div id="alertBox">
-    <img id="alertMedia" src="./tier1.gif" alt="Donate Alert" />
+    <img id="alertMedia" src="" alt="Donate Alert" style="display:none;" />
     <div class="thanks-line">Cảm ơn</div>
     <div class="donor-line" id="donorName"></div>
     <div class="donate-line">đã donate <span class="amount" id="amountText"></span>!</div>
@@ -91,28 +91,32 @@
     const CONFIG = {
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
       API_BASE_URL: "https://vinh-ga-donate.vercel.app",
-      TTS_DELAY_MS: 900,
-      DEFAULT_DURATION_MS: 7000
+      TTS_DELAY_MS: 600,
+      // Thời gian chờ thêm sau khi TTS đọc xong trước khi ẩn khung
+      AFTER_SPEECH_GRACE_MS: 1500,
+      // Thời gian tối đa dự phòng nếu TTS lỗi hoặc câu cực dài
+      MAX_DISPLAY_MS: 20000
     };
 
+    // Khi nào có file ảnh/GIF và nhạc .mp3 trên repo thì điền đường dẫn vào đây (ví dụ "./tier1.gif")
     const TIERS = {
       low: {
-        image: "./tier1.gif",
-        music: "./tier1.mp3",
+        image: "",
+        music: "",
         borderColor: "#22c55e",
-        durationMs: 7000
+        maxDurationMs: 20000
       },
       mid: {
-        image: "./tier2.gif",
-        music: "./tier2.mp3",
+        image: "",
+        music: "",
         borderColor: "#38bdf8",
-        durationMs: 8000
+        maxDurationMs: 22000
       },
       high: {
-        image: "./tier3.gif",
-        music: "./tier3.mp3",
+        image: "",
+        music: "",
         borderColor: "#facc15",
-        durationMs: 9500
+        maxDurationMs: 25000
       }
     };
 
@@ -124,7 +128,9 @@
     let musicAudio = null;
     let audioCtx = null;
     let speechTimer = null;
-    let hideTimer = null;
+    let graceTimer = null;
+    let maxHideTimer = null;
+    let activeSessionId = 0;
 
     function getTierConfig(amount) {
       if (amount >= 100000) return TIERS.high;
@@ -146,6 +152,15 @@
     window.addEventListener("pointerdown", unlockAudio, { once: false });
     window.addEventListener("keydown", unlockAudio, { once: false });
 
+    function clearAllTimers() {
+      clearTimeout(speechTimer);
+      clearTimeout(graceTimer);
+      clearTimeout(maxHideTimer);
+      speechTimer = null;
+      graceTimer = null;
+      maxHideTimer = null;
+    }
+
     function stopAllAudio() {
       if (currentAudio) {
         try {
@@ -165,6 +180,23 @@
       }
     }
 
+    function finishCurrentAlert(sessionId) {
+      if (sessionId !== activeSessionId || !isShowing) return;
+      clearAllTimers();
+      stopAllAudio();
+      document.getElementById("alertBox").style.display = "none";
+      isShowing = false;
+      processQueue();
+    }
+
+    function scheduleFinishAfterSpeech(sessionId) {
+      if (sessionId !== activeSessionId || !isShowing) return;
+      clearTimeout(graceTimer);
+      graceTimer = setTimeout(() => {
+        finishCurrentAlert(sessionId);
+      }, CONFIG.AFTER_SPEECH_GRACE_MS);
+    }
+
     function playDonateMusic(musicUrl) {
       try {
         unlockAudio();
@@ -182,10 +214,10 @@
         .replace(/[^\p{L}\p{N}\s.,!?đĐ-]/gu, " ")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 180);
+        .slice(0, 220);
     }
 
-    function speakText(text) {
+    function speakText(text, sessionId) {
       const cleanText = sanitizeSpeechText(text);
       if (currentAudio) {
         try {
@@ -196,7 +228,11 @@
         } catch (e) {}
         currentAudio = null;
       }
-      if (!cleanText) return;
+
+      if (!cleanText) {
+        scheduleFinishAfterSpeech(sessionId);
+        return;
+      }
 
       try {
         const baseApi = CONFIG.API_BASE_URL.replace(/\/+$/, "");
@@ -204,12 +240,18 @@
         const audio = new Audio();
         audio.preload = "auto";
         audio.volume = 1.0;
+
         audio.onended = () => {
           if (currentAudio === audio) currentAudio = null;
+          scheduleFinishAfterSpeech(sessionId);
         };
+
         audio.onerror = () => {
           if (currentAudio === audio) currentAudio = null;
+          console.warn("TTS audio error, finishing alert cleanly.");
+          scheduleFinishAfterSpeech(sessionId);
         };
+
         audio.src = audioUrl;
         currentAudio = audio;
 
@@ -217,10 +259,12 @@
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch(err => {
             console.warn("Audio playback blocked or failed:", err);
+            scheduleFinishAfterSpeech(sessionId);
           });
         }
       } catch (e) {
         console.error("TTS playback error:", e);
+        scheduleFinishAfterSpeech(sessionId);
       }
     }
 
@@ -237,9 +281,10 @@
     function processQueue() {
       if (isShowing || queue.length === 0) return;
       isShowing = true;
+      activeSessionId += 1;
+      const currentSession = activeSessionId;
 
-      clearTimeout(speechTimer);
-      clearTimeout(hideTimer);
+      clearAllTimers();
       stopAllAudio();
 
       const item = queue.shift();
@@ -254,6 +299,7 @@
         mediaEl.src = tier.image;
         mediaEl.style.display = "block";
       } else {
+        mediaEl.removeAttribute("src");
         mediaEl.style.display = "none";
       }
 
@@ -265,18 +311,18 @@
       box.style.borderColor = tier.borderColor || "#22c55e";
       box.style.display = "flex";
 
-      playDonateMusic(tier.music);
+      if (tier.music) {
+        playDonateMusic(tier.music);
+      }
+
       speechTimer = setTimeout(() => {
-        speakText(`Cảm ơn ${donor} đã donate ${formattedMoney}. ${msg}`);
+        speakText(`Cảm ơn ${donor} đã donate ${formattedMoney}. ${msg}`, currentSession);
       }, CONFIG.TTS_DELAY_MS);
 
-      const displayMs = tier.durationMs || CONFIG.DEFAULT_DURATION_MS;
-      hideTimer = setTimeout(() => {
-        stopAllAudio();
-        box.style.display = "none";
-        isShowing = false;
-        processQueue();
-      }, displayMs);
+      const maxMs = tier.maxDurationMs || CONFIG.MAX_DISPLAY_MS;
+      maxHideTimer = setTimeout(() => {
+        finishCurrentAlert(currentSession);
+      }, maxMs);
     }
 
     function handleStreamEvent(event) {
