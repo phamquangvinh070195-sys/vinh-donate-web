@@ -81,6 +81,8 @@
     const seenIds = new Set();
     let currentAudio = null;
     let audioCtx = null;
+    let speechTimer = null;
+    let hideTimer = null;
 
     function unlockAudio() {
       try {
@@ -95,6 +97,18 @@
 
     window.addEventListener("pointerdown", unlockAudio, { once: false });
     window.addEventListener("keydown", unlockAudio, { once: false });
+
+    function stopCurrentAudio() {
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+          currentAudio.onended = null;
+          currentAudio.onerror = null;
+          currentAudio.src = "";
+        } catch (e) {}
+        currentAudio = null;
+      }
+    }
 
     function playTingSound() {
       try {
@@ -125,21 +139,29 @@
 
     function speakText(text) {
       const cleanText = sanitizeSpeechText(text);
+      stopCurrentAudio();
       if (!cleanText) return;
 
       try {
-        if (currentAudio) {
-          currentAudio.pause();
-          currentAudio = null;
-        }
         const baseApi = CONFIG.API_BASE_URL.replace(/\/+$/, "");
-        const audioUrl = `${baseApi}/api/tts?q=${encodeURIComponent(cleanText)}`;
-        const audio = new Audio(audioUrl);
+        const audioUrl = `${baseApi}/api/tts?q=${encodeURIComponent(cleanText)}&_t=${Date.now()}`;
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.onended = () => {
+          if (currentAudio === audio) currentAudio = null;
+        };
+        audio.onerror = () => {
+          if (currentAudio === audio) currentAudio = null;
+        };
+        audio.src = audioUrl;
         currentAudio = audio;
 
-        audio.play().catch(err => {
-          console.warn("Audio playback blocked or failed:", err);
-        });
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(err => {
+            console.warn("Audio playback blocked or failed:", err);
+          });
+        }
       } catch (e) {
         console.error("TTS playback error:", e);
       }
@@ -159,10 +181,12 @@
       if (isShowing || queue.length === 0) return;
       isShowing = true;
 
+      clearTimeout(speechTimer);
+      clearTimeout(hideTimer);
+
       const item = queue.shift();
       const rawAmount = Number(item.amount || 0);
       const formattedMoney = rawAmount.toLocaleString("vi-VN") + " đồng";
-      const spokenMoney = rawAmount.toLocaleString("vi-VN") + " đồng";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
 
@@ -174,11 +198,11 @@
       box.style.display = "flex";
 
       playTingSound();
-      setTimeout(() => {
-        speakText(`${donor} vừa ủng hộ ${spokenMoney}. ${msg}`);
+      speechTimer = setTimeout(() => {
+        speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
       }, 250);
 
-      setTimeout(() => {
+      hideTimer = setTimeout(() => {
         box.style.display = "none";
         isShowing = false;
         processQueue();
