@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Top Donate Ticker - Vinh Gà</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .ticker-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 0 12px;
+    }
+    .ticker-bar {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(34, 197, 94, 0.65);
+      border-radius: 999px;
+      padding: 8px 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      position: relative;
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: scrollLeft var(--scroll-duration, 24s) linear infinite;
+      will-change: transform;
+    }
+    .ticker-bar:hover .ticker-track {
+      animation-play-state: paused;
+    }
+    @keyframes scrollLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-group {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding-right: 24px;
+      white-space: nowrap;
+    }
+    .label-pill {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+    .top-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .top-rank {
+      color: #facc15;
+      font-weight: 800;
+    }
+    .top-amount {
+      color: #4ade80;
+      font-weight: 800;
+    }
+    .sep {
+      color: #64748b;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="ticker-wrap">
+    <div class="ticker-bar">
+      <div id="tickerTrack" class="ticker-track">
+        <div class="ticker-group">
+          <span class="label-pill">👑 TOP DONATE</span>
+          <span class="top-item">Đang tải bảng xếp hạng...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
+      TOP_LIMIT: 8
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const rangeParam = (params.get("range") || "day").toLowerCase();
+    const currentRange = ["day", "month", "all"].includes(rangeParam) ? rangeParam : "day";
+
+    const donationsMap = new Map();
+
+    function getRangeLabel(range) {
+      if (range === "month") return "👑 TOP THÁNG";
+      if (range === "all") return "👑 TOP TỔNG";
+      return "👑 TOP HÔM NAY";
+    }
+
+    function parseTimestamp(item, fallbackKey) {
+      const candidate = item.createdAt ?? item.timestamp ?? item.created_at;
+      if (typeof candidate === "number" && candidate > 0) return candidate;
+      if (typeof candidate === "string") {
+        const parsed = Date.parse(candidate);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      const match = String(fallbackKey || "").match(/(\d{13})/);
+      return match ? Number(match[1]) : null;
+    }
+
+    function getVNDateParts(ts) {
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const [year, month, day] = formatter.format(new Date(ts)).split("-");
+      return { fullDay: `${year}-${month}-${day}`, monthKey: `${year}-${month}` };
+    }
+
+    function matchesRange(ts, range) {
+      if (range === "all") return true;
+      if (!ts) return false;
+      const nowParts = getVNDateParts(Date.now());
+      const itemParts = getVNDateParts(ts);
+      if (range === "day") return itemParts.fullDay === nowParts.fullDay;
+      if (range === "month") return itemParts.monthKey === nowParts.monthKey;
+      return true;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildGroupHtml(rows) {
+      const labelText = getRangeLabel(currentRange);
+      if (!rows.length) {
+        return `
+          <div class="ticker-group">
+            <span class="label-pill">${labelText}</span>
+            <span class="top-item">Chưa có donate trong mục này — Ủng hộ Vinh Gà để mở bát nhé!</span>
+          </div>
+        `;
+      }
+
+      const itemsHtml = rows
+        .map((row, index) => {
+          const rank = index + 1;
+          const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+          return `
+            <span class="top-item">
+              <span class="top-rank">${medal}</span>
+              <span>${escapeHtml(row.name)}</span>
+              <span class="top-amount">(${row.amount.toLocaleString("vi-VN")} đ)</span>
+            </span>
+            <span class="sep">•</span>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="ticker-group">
+          <span class="label-pill">${labelText}</span>
+          ${itemsHtml}
+        </div>
+      `;
+    }
+
+    function renderTicker() {
+      const totals = new Map();
+      for (const item of donationsMap.values()) {
+        if (!matchesRange(item.ts, currentRange)) continue;
+        const displayName = (item.donorName || "Một người ẩn danh").trim() || "Một người ẩn danh";
+        const key = displayName.toLowerCase();
+        const prev = totals.get(key) || { name: displayName, amount: 0 };
+        prev.amount += Number(item.amount || 0);
+        totals.set(key, prev);
+      }
+
+      const sorted = Array.from(totals.values())
+        .filter(row => row.amount > 0)
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, CONFIG.TOP_LIMIT);
+
+      const singleGroup = buildGroupHtml(sorted);
+      const track = document.getElementById("tickerTrack");
+      // Nhân đôi nội dung để chạy vòng lặp liền mạch không bị khoảng trống
+      track.innerHTML = singleGroup + singleGroup;
+
+      // Tự điều chỉnh tốc độ chạy theo số lượng người trên dải chữ
+      const durationSec = Math.max(18, sorted.length * 4 + 12);
+      track.style.setProperty("--scroll-duration", `${durationSec}s`);
+    }
+
+    function upsertDonation(key, raw) {
+      if (!key) return;
+      if (!raw || typeof raw !== "object") {
+        donationsMap.delete(key);
+        return;
+      }
+      if (!("amount" in raw) && !("donorName" in raw) && !("message" in raw)) return;
+
+      donationsMap.set(key, {
+        donorName: raw.donorName || "Một người ẩn danh",
+        amount: Number(raw.amount || 0),
+        message: raw.message || "",
+        ts: parseTimestamp(raw, key)
+      });
+    }
+
+    function handleStreamEvent(event) {
+      try {
+        const parsed = JSON.parse(event.data);
+        const path = (parsed.path || "/").replace(/^\/+|\/+$/g, "");
+        const data = parsed.data;
+
+        if (!path) {
+          donationsMap.clear();
+          if (data && typeof data === "object") {
+            for (const [key, val] of Object.entries(data)) {
+              upsertDonation(key, val);
+            }
+          }
+          renderTicker();
+          return;
+        }
+
+        if (!path.includes("/")) {
+          upsertDonation(path, data);
+          renderTicker();
+          return;
+        }
+
+        const [key] = path.split("/");
+        if (key && donationsMap.has(key)) {
+          const existing = donationsMap.get(key);
+          const field = path.split("/")[1];
+          if (field) existing[field] = data;
+          renderTicker();
+        }
+      } catch (e) {}
+    }
+
+    function listenDonations() {
+      const cleanUrl = CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
+      const streamUrl = `${cleanUrl}/donations.json`;
+      const eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener("put", handleStreamEvent);
+      eventSource.addEventListener("patch", handleStreamEvent);
+    }
+
+    renderTicker();
+    listenDonations();
+  </script>
+</body>
+</html>
