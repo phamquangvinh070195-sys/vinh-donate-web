@@ -32,12 +32,16 @@
       from { transform: scale(0.85); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
-    #alertBox img {
-      width: 140px;
-      height: 140px;
-      object-fit: cover;
+    #alertGif {
+      width: 120px;
+      height: 120px;
       border-radius: 14px;
       margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      background: rgba(34, 197, 94, 0.15);
     }
     .headline {
       font-size: 24px;
@@ -59,7 +63,7 @@
 </head>
 <body>
   <div id="alertBox">
-    <img id="alertGif" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExN2x0b3F6Ymp4c3l4Z3R6b3l5a3R6b3l5a3R6b3l5a3R6/3o7abKhOup0NPwNwli/giphy.gif" alt="Alert" />
+    <div id="alertGif">🎉</div>
     <div class="headline"><span id="donorName"></span> vừa donate <span class="amount" id="amountText"></span></div>
     <div class="message" id="messageText"></div>
   </div>
@@ -94,11 +98,23 @@
 
     function speakText(text) {
       if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "vi-VN";
-      utter.rate = 1.05;
-      window.speechSynthesis.speak(utter);
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "vi-VN";
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function enqueueDonation(id, val) {
+      if (!val || typeof val !== "object") return;
+      if (id && seenIds.has(id)) return;
+      if (id) seenIds.add(id);
+
+      if (isFirstLoad) return;
+      queue.push(val);
+      processQueue();
     }
 
     function processQueue() {
@@ -107,16 +123,18 @@
 
       const item = queue.shift();
       const formattedMoney = Number(item.amount || 0).toLocaleString("vi-VN") + " đồng";
+      const donor = item.donorName || "Một người ẩn danh";
+      const msg = item.message || "";
 
-      document.getElementById("donorName").textContent = item.donorName || "Một người ẩn danh";
+      document.getElementById("donorName").textContent = donor;
       document.getElementById("amountText").textContent = formattedMoney;
-      document.getElementById("messageText").textContent = item.message || "";
+      document.getElementById("messageText").textContent = msg;
 
       const box = document.getElementById("alertBox");
       box.style.display = "flex";
 
       playTingSound();
-      speakText(`${item.donorName || "Một người ẩn danh"} vừa ủng hộ ${formattedMoney}. ${item.message || ""}`);
+      speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
 
       setTimeout(() => {
         box.style.display = "none";
@@ -125,32 +143,46 @@
       }, CONFIG.DISPLAY_DURATION_MS);
     }
 
+    function handleStreamEvent(event) {
+      try {
+        const parsed = JSON.parse(event.data);
+        const path = (parsed.path || "/").replace(/^\/+|\/+$/g, "");
+        const data = parsed.data;
+
+        if (!data || typeof data !== "object") return;
+
+        // Trường hợp Firebase đẩy 1 bản ghi mới tại đường dẫn "/-ID..."
+        if (path && !path.includes("/")) {
+          enqueueDonation(path, data);
+          isFirstLoad = false;
+          return;
+        }
+
+        // Trường hợp Firebase đẩy toàn bộ hoặc nhiều bản ghi dạng { "-ID1": {...}, "-ID2": {...} }
+        const entries = Object.entries(data);
+        for (const [key, val] of entries) {
+          if (val && typeof val === "object" && ("amount" in val || "message" in val || "donorName" in val)) {
+            enqueueDonation(key, val);
+          }
+        }
+        isFirstLoad = false;
+      } catch (e) {}
+    }
+
     function listenFirebase() {
       const cleanUrl = CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
       const streamUrl = `${cleanUrl}/donations.json?orderBy="$key"&limitToLast=5`;
       const eventSource = new EventSource(streamUrl);
 
-      eventSource.addEventListener("put", (event) => {
-        try {
-          const parsed = JSON.parse(event.data);
-          const data = parsed.data;
-          if (!data || typeof data !== "object") return;
-
-          const entries = Object.entries(data);
-          for (const [key, val] of entries) {
-            if (!val || typeof val !== "object") continue;
-            if (seenIds.has(key)) continue;
-            seenIds.add(key);
-
-            if (!isFirstLoad) {
-              queue.push(val);
-              processQueue();
-            }
-          }
-          isFirstLoad = false;
-        } catch (e) {}
-      });
+      eventSource.addEventListener("put", handleStreamEvent);
+      eventSource.addEventListener("patch", handleStreamEvent);
     }
+
+    // Cho phép test nhanh trong Console bằng cách gọi: testAlert("Vinh", 5000, "Test ok!")
+    window.testAlert = function(donorName = "Vinh", amount = 2000, message = "Test alert!") {
+      isFirstLoad = false;
+      enqueueDonation("test_" + Date.now(), { donorName, amount, message });
+    };
 
     listenFirebase();
   </script>
