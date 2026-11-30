@@ -78,6 +78,15 @@
     let isShowing = false;
     let isFirstLoad = true;
     const seenIds = new Set();
+    let currentAudio = null;
+
+    // Preload danh sách giọng nói của trình duyệt
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
 
     function playTingSound() {
       try {
@@ -96,15 +105,54 @@
       } catch (e) {}
     }
 
-    function speakText(text) {
-      if (!("speechSynthesis" in window)) return;
+    function findVietnameseVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => /vi[-_]?VN/i.test(v.lang)) ||
+        voices.find(v => /^vi\b/i.test(v.lang)) ||
+        voices.find(v => /vietnam|tiếng việt/i.test(v.name)) ||
+        null
+      );
+    }
+
+    function speakFallbackGoogleTTS(text) {
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "vi-VN";
-        utter.rate = 1.05;
-        window.speechSynthesis.speak(utter);
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio = null;
+        }
+        const safeText = String(text || "").slice(0, 200);
+        if (!safeText) return;
+
+        const url =
+          `https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=${encodeURIComponent(safeText)}`;
+        const audio = new Audio(url);
+        currentAudio = audio;
+        audio.play().catch(() => {});
       } catch (e) {}
+    }
+
+    function speakText(text) {
+      const cleanText = String(text || "").trim();
+      if (!cleanText) return;
+
+      const viVoice = findVietnameseVoice();
+
+      if (viVoice && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanText);
+          utter.voice = viVoice;
+          utter.lang = "vi-VN";
+          utter.rate = 1.02;
+          window.speechSynthesis.speak(utter);
+          return;
+        } catch (e) {}
+      }
+
+      // Nếu không có giọng tiếng Việt hệ thống thì dùng dự phòng tiếng Việt
+      speakFallbackGoogleTTS(cleanText);
     }
 
     function enqueueDonation(id, val) {
@@ -134,7 +182,9 @@
       box.style.display = "flex";
 
       playTingSound();
-      speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
+      setTimeout(() => {
+        speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
+      }, 250);
 
       setTimeout(() => {
         box.style.display = "none";
@@ -151,14 +201,12 @@
 
         if (!data || typeof data !== "object") return;
 
-        // Trường hợp Firebase đẩy 1 bản ghi mới tại đường dẫn "/-ID..."
         if (path && !path.includes("/")) {
           enqueueDonation(path, data);
           isFirstLoad = false;
           return;
         }
 
-        // Trường hợp Firebase đẩy toàn bộ hoặc nhiều bản ghi dạng { "-ID1": {...}, "-ID2": {...} }
         const entries = Object.entries(data);
         for (const [key, val] of entries) {
           if (val && typeof val === "object" && ("amount" in val || "message" in val || "donorName" in val)) {
@@ -178,8 +226,7 @@
       eventSource.addEventListener("patch", handleStreamEvent);
     }
 
-    // Cho phép test nhanh trong Console bằng cách gọi: testAlert("Vinh", 5000, "Test ok!")
-    window.testAlert = function(donorName = "Vinh", amount = 2000, message = "Test alert!") {
+    window.testAlert = function(donorName = "Vinh gà", amount = 2000, message = "Test thử giọng đọc tiếng Việt") {
       isFirstLoad = false;
       enqueueDonation("test_" + Date.now(), { donorName, amount, message });
     };
