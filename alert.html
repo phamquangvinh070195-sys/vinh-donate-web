@@ -297,7 +297,7 @@
       const item = queue.shift();
       const rawAmount = Number(item.amount || 0);
       const tier = getTierConfig(rawAmount);
-      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " đ";
+      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
 
