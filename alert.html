@@ -2,7 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Stream Donate Alert</title>
+  <title>Stream Donate Alert - Vinh Gà</title>
+  <link rel="icon" href="data:," />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -33,8 +34,8 @@
       to { transform: scale(1); opacity: 1; }
     }
     #alertMedia {
-      width: 132px;
-      height: 132px;
+      width: 140px;
+      height: 140px;
       border-radius: 16px;
       margin-bottom: 12px;
       object-fit: cover;
@@ -80,7 +81,7 @@
 </head>
 <body>
   <div id="alertBox">
-    <img id="alertMedia" src="" alt="Donate Alert" style="display:none;" />
+    <img id="alertMedia" alt="Donate Alert" style="display:none;" />
     <div class="thanks-line">Cảm ơn</div>
     <div class="donor-line" id="donorName"></div>
     <div class="donate-line">đã donate <span class="amount" id="amountText"></span>!</div>
@@ -92,31 +93,39 @@
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
       API_BASE_URL: "https://vinh-ga-donate.vercel.app",
       TTS_DELAY_MS: 600,
-      // Thời gian chờ thêm sau khi TTS đọc xong trước khi ẩn khung
       AFTER_SPEECH_GRACE_MS: 1500,
-      // Thời gian tối đa dự phòng nếu TTS lỗi hoặc câu cực dài
-      MAX_DISPLAY_MS: 20000
+      DEFAULT_MAX_DURATION_MS: 22000
     };
 
-    // Khi nào có file ảnh/GIF và nhạc .mp3 trên repo thì điền đường dẫn vào đây (ví dụ "./tier1.gif")
+    // Cấu hình 4 mốc theo số tiền VNĐ:
+    // - under10k: < 10.000
+    // - mid10kTo50k: >= 10.000 và < 50.000
+    // - mid50kTo100k: >= 50.000 và < 100.000
+    // - above100k: >= 100.000
     const TIERS = {
-      low: {
-        image: "",
-        music: "",
-        borderColor: "#22c55e",
+      under10k: {
+        image: "./tier-under10k.gif",
+        music: "./tier-under10k.mp3",
+        borderColor: "#94a3b8",
         maxDurationMs: 20000
       },
-      mid: {
-        image: "",
-        music: "",
-        borderColor: "#38bdf8",
+      mid10kTo50k: {
+        image: "./tier-10k-50k.gif",
+        music: "./tier-10k-50k.mp3",
+        borderColor: "#22c55e",
         maxDurationMs: 22000
       },
-      high: {
-        image: "",
-        music: "",
+      mid50kTo100k: {
+        image: "./tier-50k-100k.gif",
+        music: "./tier-50k-100k.mp3",
+        borderColor: "#38bdf8",
+        maxDurationMs: 24000
+      },
+      above100k: {
+        image: "./tier-100k-up.gif",
+        music: "./tier-100k-up.mp3",
         borderColor: "#facc15",
-        maxDurationMs: 25000
+        maxDurationMs: 28000
       }
     };
 
@@ -133,9 +142,11 @@
     let activeSessionId = 0;
 
     function getTierConfig(amount) {
-      if (amount >= 100000) return TIERS.high;
-      if (amount >= 50000) return TIERS.mid;
-      return TIERS.low;
+      const value = Number(amount || 0);
+      if (value >= 100000) return TIERS.above100k;
+      if (value >= 50000) return TIERS.mid50kTo100k;
+      if (value >= 10000) return TIERS.mid10kTo50k;
+      return TIERS.under10k;
     }
 
     function unlockAudio() {
@@ -175,6 +186,7 @@
         try {
           musicAudio.pause();
           musicAudio.currentTime = 0;
+          musicAudio.src = "";
         } catch (e) {}
         musicAudio = null;
       }
@@ -203,7 +215,10 @@
         if (!musicUrl) return;
         musicAudio = new Audio(musicUrl);
         musicAudio.preload = "auto";
-        musicAudio.volume = 0.55;
+        musicAudio.volume = 0.5;
+        musicAudio.onerror = () => {
+          console.warn("Music file not found or failed to load:", musicUrl);
+        };
         musicAudio.play().catch(() => {});
       } catch (e) {}
     }
@@ -248,7 +263,6 @@
 
         audio.onerror = () => {
           if (currentAudio === audio) currentAudio = null;
-          console.warn("TTS audio error, finishing alert cleanly.");
           scheduleFinishAfterSpeech(sessionId);
         };
 
@@ -257,13 +271,11 @@
 
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(err => {
-            console.warn("Audio playback blocked or failed:", err);
+          playPromise.catch(() => {
             scheduleFinishAfterSpeech(sessionId);
           });
         }
       } catch (e) {
-        console.error("TTS playback error:", e);
         scheduleFinishAfterSpeech(sessionId);
       }
     }
@@ -290,7 +302,7 @@
       const item = queue.shift();
       const rawAmount = Number(item.amount || 0);
       const tier = getTierConfig(rawAmount);
-      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
+      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " đ";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
 
@@ -298,6 +310,10 @@
       if (tier.image) {
         mediaEl.src = tier.image;
         mediaEl.style.display = "block";
+        mediaEl.onerror = () => {
+          mediaEl.removeAttribute("src");
+          mediaEl.style.display = "none";
+        };
       } else {
         mediaEl.removeAttribute("src");
         mediaEl.style.display = "none";
@@ -316,10 +332,10 @@
       }
 
       speechTimer = setTimeout(() => {
-        speakText(`Cảm ơn ${donor} đã donate ${formattedMoney}. ${msg}`, currentSession);
+        speakText(`Cảm ơn ${donor} đã donate ${rawAmount.toLocaleString("vi-VN")} đồng. ${msg}`, currentSession);
       }, CONFIG.TTS_DELAY_MS);
 
-      const maxMs = tier.maxDurationMs || CONFIG.MAX_DISPLAY_MS;
+      const maxMs = tier.maxDurationMs || CONFIG.DEFAULT_MAX_DURATION_MS;
       maxHideTimer = setTimeout(() => {
         finishCurrentAlert(currentSession);
       }, maxMs);
@@ -358,7 +374,7 @@
       eventSource.addEventListener("patch", handleStreamEvent);
     }
 
-    window.testAlert = function(donorName = "Vinh gà", amount = 2000, message = "Chúc Vinh stream vui vẻ nha") {
+    window.testAlert = function(donorName = "Vinh gà", amount = 5000, message = "Test mốc donate") {
       isFirstLoad = false;
       enqueueDonation("test_" + Date.now(), { donorName, amount, message });
     };
