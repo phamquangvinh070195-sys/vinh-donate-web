@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stream Donate Alert</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: transparent;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #alertBox {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #22c55e;
+      border-radius: 20px;
+      padding: 22px 28px;
+      max-width: 560px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      animation: popIn 0.3s ease-out;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    #alertBox img {
+      width: 140px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .headline {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+    .amount {
+      color: #4ade80;
+    }
+    .message {
+      margin-top: 10px;
+      font-size: 19px;
+      color: #f8fafc;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="alertBox">
+    <img id="alertGif" src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExN2x0b3F6Ymp4c3l4Z3R6b3l5a3R6b3l5a3R6b3l5a3R6/3o7abKhOup0NPwNwli/giphy.gif" alt="Alert" />
+    <div class="headline"><span id="donorName"></span> vừa donate <span class="amount" id="amountText"></span></div>
+    <div class="message" id="messageText"></div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
+      DISPLAY_DURATION_MS: 7000
+    };
+
+    const queue = [];
+    let isShowing = false;
+    let isFirstLoad = true;
+    const seenIds = new Set();
+
+    function playTingSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "vi-VN";
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function processQueue() {
+      if (isShowing || queue.length === 0) return;
+      isShowing = true;
+
+      const item = queue.shift();
+      const formattedMoney = Number(item.amount || 0).toLocaleString("vi-VN") + " đồng";
+
+      document.getElementById("donorName").textContent = item.donorName || "Một người ẩn danh";
+      document.getElementById("amountText").textContent = formattedMoney;
+      document.getElementById("messageText").textContent = item.message || "";
+
+      const box = document.getElementById("alertBox");
+      box.style.display = "flex";
+
+      playTingSound();
+      speakText(`${item.donorName || "Một người ẩn danh"} vừa ủng hộ ${formattedMoney}. ${item.message || ""}`);
+
+      setTimeout(() => {
+        box.style.display = "none";
+        isShowing = false;
+        processQueue();
+      }, CONFIG.DISPLAY_DURATION_MS);
+    }
+
+    function listenFirebase() {
+      const cleanUrl = CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
+      const streamUrl = `${cleanUrl}/donations.json?orderBy="$key"&limitToLast=5`;
+      const eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener("put", (event) => {
+        try {
+          const parsed = JSON.parse(event.data);
+          const data = parsed.data;
+          if (!data || typeof data !== "object") return;
+
+          const entries = Object.entries(data);
+          for (const [key, val] of entries) {
+            if (!val || typeof val !== "object") continue;
+            if (seenIds.has(key)) continue;
+            seenIds.add(key);
+
+            if (!isFirstLoad) {
+              queue.push(val);
+              processQueue();
+            }
+          }
+          isFirstLoad = false;
+        } catch (e) {}
+      });
+    }
+
+    listenFirebase();
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donate cho Vinh Gà</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; text-align: center; }
+    .sub { margin: 0 0 20px; font-size: 13px; color: #94a3b8; text-align: center; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #e2e8f0; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .presets { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .preset-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #334155;
+      color: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: #475569; }
+    .gen-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gen-btn:hover { background: #16a34a; }
+    .qr-box {
+      display: none;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px dashed #475569;
+      text-align: center;
+    }
+    .qr-box img {
+      width: 240px;
+      height: 240px;
+      border-radius: 12px;
+      background: #fff;
+      padding: 8px;
+    }
+    .info {
+      margin-top: 12px;
+      font-size: 13px;
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: left;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .hint { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Ủng hộ Vinh Gà</h1>
+    <p class="sub">Quét mã VietQR để chuyển thẳng vào ngân hàng (0% phí nền tảng)</p>
+
+    <label for="donorName">Tên của bạn</label>
+    <input id="donorName" type="text" placeholder="Ví dụ: Minh Anh" maxlength="30" />
+
+    <label for="amount">Số tiền (VNĐ)</label>
+    <div class="presets">
+      <button type="button" class="preset-btn" onclick="setAmount(10000)">10k</button>
+      <button type="button" class="preset-btn" onclick="setAmount(20000)">20k</button>
+      <button type="button" class="preset-btn" onclick="setAmount(50000)">50k</button>
+      <button type="button" class="preset-btn" onclick="setAmount(100000)">100k</button>
+    </div>
+    <input id="amount" type="number" min="1000" step="1000" value="20000" />
+
+    <label for="message">Lời nhắn lên stream</label>
+    <textarea id="message" placeholder="Nhập lời nhắn gửi tới Vinh..." maxlength="150"></textarea>
+
+    <button class="gen-btn" onclick="generateQR()">Tạo mã QR chuyển khoản</button>
+
+    <div id="qrBox" class="qr-box">
+      <img id="qrImg" alt="Mã VietQR" />
+      <div id="qrInfo" class="info"></div>
+      <p class="hint">Sau khi chuyển khoản thành công, hệ thống sẽ tự động báo lên màn hình livestream.</p>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      BANK_ID: "MB",
+      ACCOUNT_NO: "100833070195",
+      ACCOUNT_NAME: "PHAM QUANG VINH",
+      FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    function removeDiacritics(str) {
+      return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D");
+    }
+
+    function setAmount(val) {
+      document.getElementById("amount").value = val;
+    }
+
+    function generateQR() {
+      const rawName = (document.getElementById("donorName").value || "An danh").trim();
+      const amount = Number(document.getElementById("amount").value || 0);
+      const rawMsg = (document.getElementById("message").value || "Ung ho stream").trim();
+
+      if (amount < 1000) {
+        alert("Vui lòng nhập số tiền tối thiểu 1.000 VNĐ.");
+        return;
+      }
+
+      const cleanName = removeDiacritics(rawName).replace(/\|/g, "-").trim();
+      const cleanMsg = removeDiacritics(rawMsg).replace(/\|/g, "-").trim();
+      const transferContent = `${cleanName} | ${cleanMsg}`.slice(0, 65);
+
+      const qrUrl =
+        `https://img.vietqr.io/image/${encodeURIComponent(CONFIG.BANK_ID)}-${encodeURIComponent(CONFIG.ACCOUNT_NO)}-compact2.png` +
+        `?amount=${encodeURIComponent(amount)}` +
+        `&addInfo=${encodeURIComponent(transferContent)}` +
+        `&accountName=${encodeURIComponent(CONFIG.ACCOUNT_NAME)}`;
+
+      document.getElementById("qrImg").src = qrUrl;
+      document.getElementById("qrInfo").innerHTML =
+        `<strong>Ngân hàng:</strong> ${CONFIG.BANK_ID} - ${CONFIG.ACCOUNT_NO}<br>` +
+        `<strong>Số tiền:</strong> ${amount.toLocaleString("vi-VN")} đ<br>` +
+        `<strong>Nội dung CK:</strong> ${transferContent}`;
+      document.getElementById("qrBox").style.display = "block";
+    }
+  </script>
+</body>
+</html>
