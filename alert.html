@@ -326,7 +326,7 @@
       }
 
       speechTimer = setTimeout(() => {
-        speakText(`Cảm ơn ${donor} đã donate ${rawAmount.toLocaleString("vi-VN")} đồng. ${msg}`, currentSession);
+        speakText(`Cảm ơn ${donor} đã donate ${rawAmount.toLocaleString("vi-VN")} tỷ. ${msg}`, currentSession);
       }, CONFIG.TTS_DELAY_MS);
 
       const maxMs = tier.maxDurationMs || CONFIG.DEFAULT_MAX_DURATION_MS;
