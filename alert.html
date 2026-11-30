@@ -21,61 +21,65 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      background: rgba(15, 23, 42, 0.92);
-      border: 2px solid #22c55e;
-      border-radius: 20px;
-      padding: 22px 28px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 12px 18px;
       max-width: 560px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
       animation: popIn 0.3s ease-out;
     }
     @keyframes popIn {
-      from { transform: scale(0.85); opacity: 0; }
+      from { transform: scale(0.88); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
     #alertMedia {
-      width: 140px;
-      height: 140px;
+      width: 150px;
+      height: 150px;
       border-radius: 16px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       object-fit: cover;
-      background: rgba(34, 197, 94, 0.15);
+      background: transparent;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .thanks-line {
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 800;
       color: #facc15;
       line-height: 1.25;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      -webkit-text-stroke: 0.6px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.75);
     }
     .donor-line {
       margin-top: 2px;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 900;
       color: #38bdf8;
       line-height: 1.25;
       word-break: break-word;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      -webkit-text-stroke: 0.8px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.8);
     }
     .donate-line {
       margin-top: 4px;
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 800;
       color: #facc15;
       line-height: 1.3;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      -webkit-text-stroke: 0.6px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.75);
     }
     .amount {
       color: #4ade80;
     }
     .message {
-      margin-top: 10px;
-      font-size: 19px;
-      font-weight: 600;
-      color: #f8fafc;
-      line-height: 1.4;
+      margin-top: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.38;
       word-break: break-word;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.8);
     }
   </style>
 </head>
@@ -97,34 +101,25 @@
       DEFAULT_MAX_DURATION_MS: 22000
     };
 
-    // Cấu hình 4 mốc theo số tiền VNĐ:
-    // - under10k: < 10.000
-    // - mid10kTo50k: >= 10.000 và < 50.000
-    // - mid50kTo100k: >= 50.000 và < 100.000
-    // - above100k: >= 100.000
     const TIERS = {
       under10k: {
         image: "./tier-under10k.gif",
         music: "./tier-under10k.mp3",
-        borderColor: "#94a3b8",
         maxDurationMs: 20000
       },
       mid10kTo50k: {
         image: "./tier-10k-50k.gif",
         music: "./tier-10k-50k.mp3",
-        borderColor: "#22c55e",
         maxDurationMs: 22000
       },
       mid50kTo100k: {
         image: "./tier-50k-100k.gif",
         music: "./tier-50k-100k.mp3",
-        borderColor: "#38bdf8",
         maxDurationMs: 24000
       },
       above100k: {
         image: "./tier-100k-up.gif",
         music: "./tier-100k-up.mp3",
-        borderColor: "#facc15",
         maxDurationMs: 28000
       }
     };
@@ -324,7 +319,6 @@
       document.getElementById("messageText").textContent = msg;
 
       const box = document.getElementById("alertBox");
-      box.style.borderColor = tier.borderColor || "#22c55e";
       box.style.display = "flex";
 
       if (tier.music) {
