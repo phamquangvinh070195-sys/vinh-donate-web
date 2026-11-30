@@ -64,6 +64,7 @@
       cursor: pointer;
     }
     .gen-btn:hover { background: #16a34a; }
+    .gen-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .qr-box {
       display: none;
       margin-top: 20px;
@@ -97,7 +98,7 @@
     <p class="sub">Quét mã VietQR để chuyển thẳng vào ngân hàng (0% phí nền tảng)</p>
 
     <label for="donorName">Tên của bạn</label>
-    <input id="donorName" type="text" placeholder="Ví dụ: Minh Anh" maxlength="30" />
+    <input id="donorName" type="text" placeholder="Ví dụ: Vinh gà" maxlength="30" />
 
     <label for="amount">Số tiền (VNĐ)</label>
     <div class="presets">
@@ -111,7 +112,7 @@
     <label for="message">Lời nhắn lên stream</label>
     <textarea id="message" placeholder="Nhập lời nhắn gửi tới Vinh..." maxlength="150"></textarea>
 
-    <button class="gen-btn" onclick="generateQR()">Tạo mã QR chuyển khoản</button>
+    <button id="genBtn" class="gen-btn" onclick="generateQR()">Tạo mã QR chuyển khoản</button>
 
     <div id="qrBox" class="qr-box">
       <img id="qrImg" alt="Mã VietQR" />
@@ -128,44 +129,67 @@
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app"
     };
 
-    function removeDiacritics(str) {
-      return str
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D");
-    }
-
     function setAmount(val) {
       document.getElementById("amount").value = val;
     }
 
-    function generateQR() {
-      const rawName = (document.getElementById("donorName").value || "An danh").trim();
+    function createOrderCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "VG";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    async function generateQR() {
+      const btn = document.getElementById("genBtn");
+      const rawName = (document.getElementById("donorName").value || "Một người ẩn danh").trim();
       const amount = Number(document.getElementById("amount").value || 0);
-      const rawMsg = (document.getElementById("message").value || "Ung ho stream").trim();
+      const rawMsg = (document.getElementById("message").value || "").trim();
 
       if (amount < 1000) {
         alert("Vui lòng nhập số tiền tối thiểu 1.000 VNĐ.");
         return;
       }
 
-      const cleanName = removeDiacritics(rawName).replace(/\|/g, "-").trim();
-      const cleanMsg = removeDiacritics(rawMsg).replace(/\|/g, "-").trim();
-      const transferContent = `${cleanName} | ${cleanMsg}`.slice(0, 65);
+      btn.disabled = true;
+      btn.textContent = "Đang tạo mã QR...";
 
-      const qrUrl =
-        `https://img.vietqr.io/image/${encodeURIComponent(CONFIG.BANK_ID)}-${encodeURIComponent(CONFIG.ACCOUNT_NO)}-compact2.png` +
-        `?amount=${encodeURIComponent(amount)}` +
-        `&addInfo=${encodeURIComponent(transferContent)}` +
-        `&accountName=${encodeURIComponent(CONFIG.ACCOUNT_NAME)}`;
+      try {
+        const orderCode = createOrderCode();
+        const cleanUrl = CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
 
-      document.getElementById("qrImg").src = qrUrl;
-      document.getElementById("qrInfo").innerHTML =
-        `<strong>Ngân hàng:</strong> ${CONFIG.BANK_ID} - ${CONFIG.ACCOUNT_NO}<br>` +
-        `<strong>Số tiền:</strong> ${amount.toLocaleString("vi-VN")} đ<br>` +
-        `<strong>Nội dung CK:</strong> ${transferContent}`;
-      document.getElementById("qrBox").style.display = "block";
+        await fetch(`${cleanUrl}/pendingDonations/${orderCode}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            donorName: rawName,
+            message: rawMsg,
+            amount,
+            createdAt: Date.now()
+          })
+        });
+
+        const transferContent = orderCode;
+        const qrUrl =
+          `https://img.vietqr.io/image/${encodeURIComponent(CONFIG.BANK_ID)}-${encodeURIComponent(CONFIG.ACCOUNT_NO)}-compact2.png` +
+          `?amount=${encodeURIComponent(amount)}` +
+          `&addInfo=${encodeURIComponent(transferContent)}` +
+          `&accountName=${encodeURIComponent(CONFIG.ACCOUNT_NAME)}`;
+
+        document.getElementById("qrImg").src = qrUrl;
+        document.getElementById("qrInfo").innerHTML =
+          `<strong>Ngân hàng:</strong> ${CONFIG.BANK_ID} - ${CONFIG.ACCOUNT_NO}<br>` +
+          `<strong>Số tiền:</strong> ${amount.toLocaleString("vi-VN")} đ<br>` +
+          `<strong>Nội dung CK:</strong> ${transferContent} <span style="color:#94a3b8;">(Giữ nguyên mã này khi chuyển)</span>`;
+        document.getElementById("qrBox").style.display = "block";
+      } catch (err) {
+        alert("Không lưu được thông tin đơn tạm. Kiểm tra lại kết nối hoặc Firebase Rules.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tạo mã QR chuyển khoản";
+      }
     }
   </script>
 </body>
