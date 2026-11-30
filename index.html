@@ -9,49 +9,58 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: #0f172a;
+      background: #0b1120;
       color: #f8fafc;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
+      padding: 24px 16px;
+    }
+    .page-wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(290px, 1.15fr) minmax(330px, 1fr) minmax(290px, 1.15fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .page-wrap {
+        grid-template-columns: 1fr;
+        max-width: 540px;
+      }
     }
     .card {
-      width: 100%;
-      max-width: 440px;
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: #131c31;
+      border: 1px solid #26334d;
       border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
     }
     h1 { margin: 0 0 6px; font-size: 22px; text-align: center; }
-    .sub { margin: 0 0 20px; font-size: 13px; color: #94a3b8; text-align: center; }
+    .sub { margin: 0 0 18px; font-size: 13px; color: #94a3b8; text-align: center; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #e2e8f0; }
     input, textarea {
       width: 100%;
       padding: 11px 13px;
       border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
+      border: 1px solid #334155;
+      background: #0b1120;
       color: #fff;
       font-size: 14px;
       margin-bottom: 14px;
     }
-    textarea { min-height: 76px; resize: vertical; }
+    textarea { min-height: 74px; resize: vertical; }
     .presets { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .preset-btn {
       flex: 1;
-      min-width: 70px;
+      min-width: 68px;
       padding: 8px;
       border-radius: 8px;
-      border: 1px solid #475569;
-      background: #334155;
+      border: 1px solid #334155;
+      background: #1e293b;
       color: #f8fafc;
       font-weight: 600;
       cursor: pointer;
     }
-    .preset-btn:hover { background: #475569; }
+    .preset-btn:hover { background: #334155; }
     .gen-btn {
       width: 100%;
       padding: 13px;
@@ -67,14 +76,14 @@
     .gen-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .qr-box {
       display: none;
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px dashed #475569;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed #334155;
       text-align: center;
     }
     .qr-box img {
-      width: 240px;
-      height: 240px;
+      width: 220px;
+      height: 220px;
       border-radius: 12px;
       background: #fff;
       padding: 8px;
@@ -82,7 +91,7 @@
     .info {
       margin-top: 12px;
       font-size: 13px;
-      background: #0f172a;
+      background: #0b1120;
       padding: 12px;
       border-radius: 10px;
       text-align: left;
@@ -90,35 +99,194 @@
       word-break: break-word;
     }
     .hint { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+
+    /* Bảng xếp hạng & Donate gần đây */
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tabs {
+      display: flex;
+      background: #0b1120;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid #26334d;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #22c55e;
+      color: #052e16;
+    }
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rank-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: #1e293b;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .rank-1 { background: #facc15; color: #422006; }
+    .rank-2 { background: #cbd5e1; color: #0f172a; }
+    .rank-3 { background: #d97706; color: #fffbeb; }
+    .donor-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-amount {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4ade80;
+      white-space: nowrap;
+    }
+    .feed-item {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .feed-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .feed-money {
+      color: #4ade80;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .feed-msg {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .feed-time {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .empty-state {
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      padding: 28px 12px;
+      background: #0b1120;
+      border-radius: 12px;
+      border: 1px dashed #26334d;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Ủng hộ Vinh Gà</h1>
-    <p class="sub">Quét mã VietQR để chuyển thẳng vào ngân hàng (0% phí nền tảng)</p>
+  <div class="page-wrap">
+    <!-- Cột 1: Bảng xếp hạng Ngày / Tháng / Tổng -->
+    <section class="card">
+      <div class="panel-header">
+        <h2 class="panel-title">👑 Bảng xếp hạng</h2>
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-range="day" onclick="setRange('day')">Ngày</button>
+          <button type="button" class="tab-btn" data-range="month" onclick="setRange('month')">Tháng</button>
+          <button type="button" class="tab-btn" data-range="all" onclick="setRange('all')">Tổng</button>
+        </div>
+      </div>
+      <div id="leaderboardList" class="list-stack">
+        <div class="empty-state">Đang tải bảng xếp hạng...</div>
+      </div>
+    </section>
 
-    <label for="donorName">Tên của bạn</label>
-    <input id="donorName" type="text" placeholder="Ví dụ: Vinh gà" maxlength="30" />
+    <!-- Cột 2: Form tạo mã VietQR -->
+    <main class="card">
+      <h1>Ủng hộ Vinh Gà</h1>
+      <p class="sub">Quét mã VietQR để chuyển thẳng vào ngân hàng (0% phí nền tảng)</p>
 
-    <label for="amount">Số tiền (VNĐ)</label>
-    <div class="presets">
-      <button type="button" class="preset-btn" onclick="setAmount(10000)">10k</button>
-      <button type="button" class="preset-btn" onclick="setAmount(20000)">20k</button>
-      <button type="button" class="preset-btn" onclick="setAmount(50000)">50k</button>
-      <button type="button" class="preset-btn" onclick="setAmount(100000)">100k</button>
-    </div>
-    <input id="amount" type="number" min="1000" step="1000" value="20000" />
+      <label for="donorName">Tên của bạn</label>
+      <input id="donorName" type="text" placeholder="Ví dụ: Vinh gà" maxlength="30" />
 
-    <label for="message">Lời nhắn lên stream</label>
-    <textarea id="message" placeholder="Nhập lời nhắn gửi tới Vinh..." maxlength="150"></textarea>
+      <label for="amount">Số tiền (VNĐ)</label>
+      <div class="presets">
+        <button type="button" class="preset-btn" onclick="setAmount(10000)">10k</button>
+        <button type="button" class="preset-btn" onclick="setAmount(20000)">20k</button>
+        <button type="button" class="preset-btn" onclick="setAmount(50000)">50k</button>
+        <button type="button" class="preset-btn" onclick="setAmount(100000)">100k</button>
+      </div>
+      <input id="amount" type="number" min="1000" step="1000" value="20000" />
 
-    <button id="genBtn" class="gen-btn" onclick="generateQR()">Tạo mã QR chuyển khoản</button>
+      <label for="message">Lời nhắn lên stream</label>
+      <textarea id="message" placeholder="Nhập lời nhắn gửi tới Vinh..." maxlength="150"></textarea>
 
-    <div id="qrBox" class="qr-box">
-      <img id="qrImg" alt="Mã VietQR" />
-      <div id="qrInfo" class="info"></div>
-      <p class="hint">Sau khi chuyển khoản thành công, hệ thống sẽ tự động báo lên màn hình livestream.</p>
-    </div>
+      <button id="genBtn" class="gen-btn" onclick="generateQR()">Tạo mã QR chuyển khoản</button>
+
+      <div id="qrBox" class="qr-box">
+        <img id="qrImg" alt="Mã VietQR" />
+        <div id="qrInfo" class="info"></div>
+        <p class="hint">Sau khi chuyển khoản thành công, hệ thống sẽ tự động báo lên màn hình livestream.</p>
+      </div>
+    </main>
+
+    <!-- Cột 3: Donate gần đây -->
+    <aside class="card">
+      <div class="panel-header">
+        <h2 class="panel-title">💬 Donate gần đây</h2>
+      </div>
+      <div id="recentList" class="list-stack">
+        <div class="empty-state">Đang tải danh sách donate...</div>
+      </div>
+    </aside>
   </div>
 
   <script>
@@ -128,6 +296,9 @@
       ACCOUNT_NAME: "PHAM QUANG VINH",
       FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app"
     };
+
+    let currentRange = "day";
+    const donationsMap = new Map();
 
     function setAmount(val) {
       document.getElementById("amount").value = val;
@@ -191,6 +362,195 @@
         btn.textContent = "Tạo mã QR chuyển khoản";
       }
     }
+
+    function parseTimestamp(item, fallbackKey) {
+      const candidate = item.createdAt ?? item.timestamp ?? item.created_at;
+      if (typeof candidate === "number" && candidate > 0) return candidate;
+      if (typeof candidate === "string") {
+        const parsed = Date.parse(candidate);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      const match = String(fallbackKey || "").match(/(\d{13})/);
+      return match ? Number(match[1]) : null;
+    }
+
+    function getVNDateParts(ts) {
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const [year, month, day] = formatter.format(new Date(ts)).split("-");
+      return { year, month, day, fullDay: `${year}-${month}-${day}`, monthKey: `${year}-${month}` };
+    }
+
+    function matchesRange(ts, range) {
+      if (range === "all") return true;
+      if (!ts) return false;
+      const nowParts = getVNDateParts(Date.now());
+      const itemParts = getVNDateParts(ts);
+      if (range === "day") return itemParts.fullDay === nowParts.fullDay;
+      if (range === "month") return itemParts.monthKey === nowParts.monthKey;
+      return true;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return "Vừa xong";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return `${diffSec}s trước`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} phút trước`;
+      const diffHour = Math.floor(diffMin / 60);
+      if (diffHour < 24) return `${diffHour} giờ trước`;
+      return new Date(ts).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById("leaderboardList");
+      const totals = new Map();
+
+      for (const item of donationsMap.values()) {
+        if (!matchesRange(item.ts, currentRange)) continue;
+        const displayName = (item.donorName || "Một người ẩn danh").trim() || "Một người ẩn danh";
+        const key = displayName.toLowerCase();
+        const prev = totals.get(key) || { name: displayName, amount: 0 };
+        prev.amount += Number(item.amount || 0);
+        totals.set(key, prev);
+      }
+
+      const sorted = Array.from(totals.values())
+        .filter(row => row.amount > 0)
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 10);
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="empty-state">Chưa có dữ liệu donate trong mục này.</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted
+        .map((row, idx) => {
+          const rank = idx + 1;
+          const badgeClass = rank <= 3 ? `rank-badge rank-${rank}` : "rank-badge";
+          return `
+            <div class="lb-row">
+              <div class="lb-left">
+                <span class="${badgeClass}">${rank}</span>
+                <span class="donor-name">${escapeHtml(row.name)}</span>
+              </div>
+              <span class="lb-amount">${row.amount.toLocaleString("vi-VN")} đ</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderRecentDonations() {
+      const container = document.getElementById("recentList");
+      const items = Array.from(donationsMap.values())
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+        .slice(0, 15);
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state">Chưa có lượt donate nào.</div>`;
+        return;
+      }
+
+      container.innerHTML = items
+        .map(item => `
+          <div class="feed-item">
+            <div class="feed-top">
+              <strong>${escapeHtml(item.donorName || "Một người ẩn danh")}</strong>
+              <span class="feed-money">${Number(item.amount || 0).toLocaleString("vi-VN")} đ</span>
+            </div>
+            ${item.message ? `<div class="feed-msg">${escapeHtml(item.message)}</div>` : ""}
+            <div class="feed-time">${formatRelativeTime(item.ts)}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function renderAll() {
+      renderLeaderboard();
+      renderRecentDonations();
+    }
+
+    function setRange(range) {
+      currentRange = range;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.range === range);
+      });
+      renderLeaderboard();
+    }
+
+    function upsertDonation(key, raw) {
+      if (!key) return;
+      if (!raw || typeof raw !== "object") {
+        donationsMap.delete(key);
+        return;
+      }
+      if (!("amount" in raw) && !("donorName" in raw) && !("message" in raw)) return;
+
+      donationsMap.set(key, {
+        donorName: raw.donorName || "Một người ẩn danh",
+        amount: Number(raw.amount || 0),
+        message: raw.message || "",
+        ts: parseTimestamp(raw, key)
+      });
+    }
+
+    function handleStreamEvent(event) {
+      try {
+        const parsed = JSON.parse(event.data);
+        const path = (parsed.path || "/").replace(/^\/+|\/+$/g, "");
+        const data = parsed.data;
+
+        if (!path) {
+          donationsMap.clear();
+          if (data && typeof data === "object") {
+            for (const [key, val] of Object.entries(data)) {
+              upsertDonation(key, val);
+            }
+          }
+          renderAll();
+          return;
+        }
+
+        if (!path.includes("/")) {
+          upsertDonation(path, data);
+          renderAll();
+          return;
+        }
+
+        const [key] = path.split("/");
+        if (key && donationsMap.has(key)) {
+          const existing = donationsMap.get(key);
+          const field = path.split("/")[1];
+          if (field) existing[field] = data;
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    function listenDonations() {
+      const cleanUrl = CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
+      const streamUrl = `${cleanUrl}/donations.json`;
+      const eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener("put", handleStreamEvent);
+      eventSource.addEventListener("patch", handleStreamEvent);
+    }
+
+    listenDonations();
   </script>
 </body>
 </html>
