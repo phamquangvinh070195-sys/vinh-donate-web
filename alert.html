@@ -180,6 +180,8 @@
       if (musicAudio) {
         try {
           musicAudio.pause();
+          musicAudio.onended = null;
+          musicAudio.onerror = null;
           musicAudio.currentTime = 0;
           musicAudio.src = "";
         } catch (e) {}
@@ -204,18 +206,50 @@
       }, CONFIG.AFTER_SPEECH_GRACE_MS);
     }
 
-    function playDonateMusic(musicUrl) {
+    function startSpeechForAlert(rawAmount, donor, msg, sessionId) {
+      if (sessionId !== activeSessionId || !isShowing) return;
+      clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => {
+        speakText(
+          `Cảm ơn ${donor} đã donate ${rawAmount.toLocaleString("vi-VN")} tỷ. ${msg}`,
+          sessionId
+        );
+      }, CONFIG.TTS_DELAY_MS);
+    }
+
+    function playDonateMusicThenSpeak(musicUrl, sessionId, onDone) {
+      let settled = false;
+      const done = () => {
+        if (settled || sessionId !== activeSessionId || !isShowing) return;
+        settled = true;
+        onDone();
+      };
+
       try {
         unlockAudio();
-        if (!musicUrl) return;
+        if (!musicUrl) {
+          done();
+          return;
+        }
         musicAudio = new Audio(musicUrl);
         musicAudio.preload = "auto";
         musicAudio.volume = 0.5;
+
+        musicAudio.onended = done;
         musicAudio.onerror = () => {
           console.warn("Music file not found or failed to load:", musicUrl);
+          done();
         };
-        musicAudio.play().catch(() => {});
-      } catch (e) {}
+
+        const playPromise = musicAudio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            done();
+          });
+        }
+      } catch (e) {
+        done();
+      }
     }
 
     function sanitizeSpeechText(text) {
@@ -321,13 +355,9 @@
       const box = document.getElementById("alertBox");
       box.style.display = "flex";
 
-      if (tier.music) {
-        playDonateMusic(tier.music);
-      }
-
-      speechTimer = setTimeout(() => {
-        speakText(`Cảm ơn ${donor} đã donate ${rawAmount.toLocaleString("vi-VN")} tỷ. ${msg}`, currentSession);
-      }, CONFIG.TTS_DELAY_MS);
+      playDonateMusicThenSpeak(tier.music, currentSession, () => {
+        startSpeechForAlert(rawAmount, donor, msg, currentSession);
+      });
 
       const maxMs = tier.maxDurationMs || CONFIG.DEFAULT_MAX_DURATION_MS;
       maxHideTimer = setTimeout(() => {
