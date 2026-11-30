@@ -186,7 +186,8 @@
 
       const item = queue.shift();
       const rawAmount = Number(item.amount || 0);
-      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " đồng";
+      const formattedMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
+      const spokenMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
       const donor = item.donorName || "Một người ẩn danh";
       const msg = item.message || "";
 
@@ -199,7 +200,7 @@
 
       playTingSound();
       speechTimer = setTimeout(() => {
-        speakText(`${donor} vừa ủng hộ ${formattedMoney}. ${msg}`);
+        speakText(`${donor} vừa ủng hộ ${spokenMoney}. ${msg}`);
       }, 250);
 
       hideTimer = setTimeout(() => {
