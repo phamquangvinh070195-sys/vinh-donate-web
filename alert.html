@@ -117,10 +117,15 @@
         music: "./tier-50k-100k.mp3",
         maxDurationMs: 24000
       },
-      above100k: {
-        image: "./tier-100k-up.gif",
-        music: "./tier-100k-up.mp3",
+      mid100kTo500k: {
+        image: "./tier-100k-500k.gif",
+        music: "./tier-100k-500k.mp3",
         maxDurationMs: 28000
+          },
+      above500k: {
+        image: "./tier-500k-up.gif",
+        music: "./tier-500k-up.mp3",
+        maxDurationMs: 32000
       }
     };
 
@@ -138,7 +143,8 @@
 
     function getTierConfig(amount) {
       const value = Number(amount || 0);
-      if (value >= 100000) return TIERS.above100k;
+      if (value >= 500000) return TIERS.above500k;
+      if (value >= 100000) return TIERS.mid100kTo500k;
       if (value >= 50000) return TIERS.mid50kTo100k;
       if (value >= 10000) return TIERS.mid10kTo50k;
       return TIERS.under10k;
