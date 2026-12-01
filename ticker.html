@@ -20,18 +20,15 @@
       display: flex;
       align-items: center;
       overflow: hidden;
-      padding: 0 12px;
+      padding: 0 8px;
     }
     .ticker-bar {
       width: 100%;
-      background: rgba(15, 23, 42, 0.88);
-      border-top: 1.5px solid rgba(34, 197, 94, 0.65);
-      border-bottom: 1.5px solid rgba(34, 197, 94, 0.65);
-      border-left: none;
-      border-right: none;
+      background: transparent;
+      border: none;
       border-radius: 0;
-      padding: 8px 18px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      padding: 6px 0;
+      box-shadow: none;
       overflow: hidden;
       position: relative;
     }
@@ -51,26 +48,28 @@
     .ticker-group {
       display: flex;
       align-items: center;
-      gap: 24px;
-      padding-right: 24px;
+      gap: 22px;
+      padding-right: 22px;
       white-space: nowrap;
     }
     .label-pill {
       background: #22c55e;
       color: #052e16;
       font-weight: 800;
-      font-size: 10px;
-      padding: 2px 10px;
+      font-size: 13px;
+      padding: 3px 11px;
       border-radius: 999px;
       letter-spacing: 0.3px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
     }
     .top-item {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 16px;
+      font-weight: 800;
       color: #f8fafc;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.75);
     }
     .top-rank {
       font-weight: 800;
@@ -83,8 +82,8 @@
     .name-rank-2 { color: #e2e8f0; }
     .name-rank-3 { color: #f59e0b; }
     .top-sep-colon {
-      color: #cbd5e1;
-      font-weight: 700;
+      color: #e2e8f0;
+      font-weight: 800;
       margin-right: 1px;
     }
     .top-amount {
@@ -92,8 +91,9 @@
       font-weight: 800;
     }
     .sep {
-      color: #64748b;
-      font-weight: 700;
+      color: #cbd5e1;
+      font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
     }
   </style>
 </head>
