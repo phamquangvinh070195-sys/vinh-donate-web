@@ -121,13 +121,15 @@
         image: "./tier-100k-500k.gif",
         music: "./tier-100k-500k.mp3",
         maxDurationMs: 28000
-          },
+      },
       above500k: {
         image: "./tier-500k-up.gif",
         music: "./tier-500k-up.mp3",
         maxDurationMs: 32000
       }
     };
+
+    const FALLBACK_ERROR_MESSAGE = "Ơ chết, tin nhắn bị lỗi rồi, chúc bạn may mắn lần sau nha. Hihi";
 
     const queue = [];
     let isShowing = false;
@@ -148,6 +150,19 @@
       if (value >= 50000) return TIERS.mid50kTo100k;
       if (value >= 10000) return TIERS.mid10kTo50k;
       return TIERS.under10k;
+    }
+
+    function sanitizeDonorMessage(rawMessage) {
+      const msg = String(rawMessage || "").trim();
+      if (!msg) return "";
+
+      const hasBankFtCode = /\bFT\d{6,}\b/i.test(msg);
+      const hasBankRefSlash = /\b[A-Za-z0-9]{4,}\/[A-Za-z0-9]{4,}\b/.test(msg);
+
+      if (hasBankFtCode || hasBankRefSlash) {
+        return FALLBACK_ERROR_MESSAGE;
+      }
+      return msg;
     }
 
     function unlockAudio() {
@@ -339,7 +354,7 @@
       const tier = getTierConfig(rawAmount);
       const formattedMoney = rawAmount.toLocaleString("vi-VN") + " tỷ";
       const donor = item.donorName || "Một người ẩn danh";
-      const msg = item.message || "";
+      const msg = sanitizeDonorMessage(item.message || "");
 
       const mediaEl = document.getElementById("alertMedia");
       if (tier.image) {
