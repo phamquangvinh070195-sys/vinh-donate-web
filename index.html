@@ -294,11 +294,27 @@
       BANK_ID: "MB",
       ACCOUNT_NO: "100833070195",
       ACCOUNT_NAME: "PHAM QUANG VINH",
-      FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app"
+      FIREBASE_DB_URL: "https://vinh-ga-donate-default-rtdb.asia-southeast1.firebasedatabase.app",
+      RECENT_LIMIT: 70
     };
+
+    const FALLBACK_ERROR_MESSAGE = "Ơ chết, tin nhắn bị lỗi rồi, chúc bạn may mắn lần sau nha. Hihi";
 
     let currentRange = "day";
     const donationsMap = new Map();
+
+    function sanitizeDonorMessage(rawMessage) {
+      const msg = String(rawMessage || "").trim();
+      if (!msg) return "";
+
+      const hasBankFtCode = /\bFT\d{6,}\b/i.test(msg);
+      const hasBankRefSlash = /\b[A-Za-z0-9]{4,}\/[A-Za-z0-9]{4,}\b/.test(msg);
+
+      if (hasBankFtCode || hasBankRefSlash) {
+        return FALLBACK_ERROR_MESSAGE;
+      }
+      return msg;
+    }
 
     function setAmount(val) {
       document.getElementById("amount").value = val;
@@ -458,7 +474,7 @@
       const container = document.getElementById("recentList");
       const items = Array.from(donationsMap.values())
         .sort((a, b) => (b.ts || 0) - (a.ts || 0))
-        .slice(0, 15);
+        .slice(0, CONFIG.RECENT_LIMIT);
 
       if (items.length === 0) {
         container.innerHTML = `<div class="empty-state">Chưa có lượt donate nào.</div>`;
@@ -466,16 +482,19 @@
       }
 
       container.innerHTML = items
-        .map(item => `
-          <div class="feed-item">
-            <div class="feed-top">
-              <strong>${escapeHtml(item.donorName || "Một người ẩn danh")}</strong>
-              <span class="feed-money">${Number(item.amount || 0).toLocaleString("vi-VN")} đ</span>
+        .map(item => {
+          const displayMsg = sanitizeDonorMessage(item.message || "");
+          return `
+            <div class="feed-item">
+              <div class="feed-top">
+                <strong>${escapeHtml(item.donorName || "Một người ẩn danh")}</strong>
+                <span class="feed-money">${Number(item.amount || 0).toLocaleString("vi-VN")} đ</span>
+              </div>
+              ${displayMsg ? `<div class="feed-msg">${escapeHtml(displayMsg)}</div>` : ""}
+              <div class="feed-time">${formatRelativeTime(item.ts)}</div>
             </div>
-            ${item.message ? `<div class="feed-msg">${escapeHtml(item.message)}</div>` : ""}
-            <div class="feed-time">${formatRelativeTime(item.ts)}</div>
-          </div>
-        `)
+          `;
+        })
         .join("");
     }
 
