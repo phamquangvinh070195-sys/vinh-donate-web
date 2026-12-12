@@ -126,6 +126,11 @@
         image: "./tier-500k-up.gif",
         music: "./tier-500k-up.mp3",
         maxDurationMs: 32000
+      },
+      above1000k: {
+        image: "./tier-1000k-up.gif",
+        music: "./tier-1000k-up.mp3",
+        maxDurationMs: 36000
       }
     };
 
@@ -145,6 +150,7 @@
 
     function getTierConfig(amount) {
       const value = Number(amount || 0);
+      if (value >= 1000000) return TIERS.above1000k;
       if (value >= 500000) return TIERS.above500k;
       if (value >= 100000) return TIERS.mid100kTo500k;
       if (value >= 50000) return TIERS.mid50kTo100k;
